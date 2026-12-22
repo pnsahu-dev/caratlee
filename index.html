@@ -161,6 +161,10 @@
     gap: 6px;
   }
 
+  /* Hide breakdown and total until a weight is entered */
+  .card.no-weight .card-body,
+  .card.no-weight .card-total { display: none; }
+
   .row {
     display: flex;
     justify-content: space-between;
@@ -309,6 +313,8 @@
     return isNaN(n) ? 0 : n;
   };
 
+  const hasWeight = () => num(state.weight) > 0;
+
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -341,7 +347,7 @@
       const r = calculate(m.id);
       const rateVal = state.rates[m.id] ?? "";
       return `
-        <div class="card">
+        <div class="card${hasWeight() ? "" : " no-weight"}">
           <div class="card-head">${m.label}</div>
           <div class="rate-field">
             <label for="rate-${m.id}">Rate per 10g</label>
@@ -363,9 +369,11 @@
 
   function refreshTotals() {
     const cards = els.cards.querySelectorAll(".card");
+    const weighed = hasWeight();
     METALS.forEach((m, i) => {
       const r = calculate(m.id);
       const card = cards[i];
+      card.classList.toggle("no-weight", !weighed);
       const rows = card.querySelectorAll(".card-body .row span:last-child");
       rows[0].textContent = fmt(r.metalValue);
       rows[1].textContent = fmt(r.makingCharges);
