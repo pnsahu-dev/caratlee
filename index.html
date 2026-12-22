@@ -161,10 +161,6 @@
     gap: 6px;
   }
 
-  /* Hide breakdown and total until a weight is entered */
-  .card.no-weight .card-body,
-  .card.no-weight .card-total { display: none; }
-
   .row {
     display: flex;
     justify-content: space-between;
@@ -313,8 +309,6 @@
     return isNaN(n) ? 0 : n;
   };
 
-  const hasWeight = () => num(state.weight) > 0;
-
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -342,12 +336,17 @@
     return { metalValue, makingCharges, hallmark, gst, finalPrice };
   }
 
+  function totalText(metalId) {
+    if (String(state.weight).trim() === "") return "-";
+    return fmt(calculate(metalId).finalPrice);
+  }
+
   function renderCards() {
     els.cards.innerHTML = METALS.map(m => {
       const r = calculate(m.id);
       const rateVal = state.rates[m.id] ?? "";
       return `
-        <div class="card${hasWeight() ? "" : " no-weight"}">
+        <div class="card">
           <div class="card-head">${m.label}</div>
           <div class="rate-field">
             <label for="rate-${m.id}">Rate per 10g</label>
@@ -362,24 +361,22 @@
             <div class="row hallmark"><span>Hallmark Charge</span><span>${fmt(r.hallmark)}</span></div>
             <div class="row gst"><span>GST (3%)</span><span>${fmt(r.gst)}</span></div>
           </div>
-          <div class="card-total">${fmt(r.finalPrice)}</div>
+          <div class="card-total">${totalText(m.id)}</div>
         </div>`;
     }).join("");
   }
 
   function refreshTotals() {
     const cards = els.cards.querySelectorAll(".card");
-    const weighed = hasWeight();
     METALS.forEach((m, i) => {
       const r = calculate(m.id);
       const card = cards[i];
-      card.classList.toggle("no-weight", !weighed);
       const rows = card.querySelectorAll(".card-body .row span:last-child");
       rows[0].textContent = fmt(r.metalValue);
       rows[1].textContent = fmt(r.makingCharges);
       rows[2].textContent = fmt(r.hallmark);
       rows[3].textContent = fmt(r.gst);
-      card.querySelector(".card-total").textContent = fmt(r.finalPrice);
+      card.querySelector(".card-total").textContent = totalText(m.id);
     });
   }
 
